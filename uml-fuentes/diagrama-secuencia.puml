@@ -1,0 +1,40 @@
+@startuml diagrama-secuencia
+' =====================================================================
+' Diagrama de SECUENCIA · CU-06 Cobrar pedidos con la terminal bancaria
+' Patrón Adapter · Cafetería The Bear
+' Exportación (solo SVG): docs/uml/diagrama-secuencia.svg
+' =====================================================================
+title Secuencia · CU-06 Cobrar pedidos con la terminal bancaria
+skinparam shadowing false
+skinparam sequence {
+  ParticipantBackgroundColor #F6EFE6
+  ParticipantBorderColor #6B4226
+  LifeLineBorderColor #6B4226
+  ArrowColor #2A170D
+}
+
+actor Cajero
+participant ":CajaRegistradora" as Caja <<Cliente>>
+participant ":ProcesadorPago\n(AdaptadorTerminalBancaria)" as Ad <<Adaptador>>
+participant ":TerminalBancaria" as Ter <<Componente existente>>
+
+Cajero -> Caja : cobrarPedido("PED-0042", 128.50)
+Caja -> Ad : cobrar("PED-0042", 128.50)
+Ad -> Ad : traducirFolio → 42
+Ad -> Ad : traducirMonto → 12850 centavos
+Ad -> Ter : abrirSesion(4410)  [solo la primera vez]
+Ad -> Ter : ejecutarTransaccion(12850, "484", 42)
+Ter --> Ad : "00;AUT345448"
+Ad -> Ad : traducirRespuesta → ResultadoCobro
+Ad --> Caja : aprobado · autorización AUT345448
+Caja --> Cajero : Ticket PED-0042 · APROBADO
+== Rechazo del banco ==
+Cajero -> Caja : cobrarPedido("PED-0043", 2500.00)
+Caja -> Ad : cobrar(…)
+Ad -> Ter : ejecutarTransaccion(250000, "484", 43)
+Ter --> Ad : "51;"
+Ad --> Caja : rechazado · fondos insuficientes
+== Entrada no traducible ==
+Caja -> Ad : cobrar("MESA-3", 60.00)
+Ad --> Caja : <<throw>> IllegalArgumentException (no llega a la terminal)
+@enduml

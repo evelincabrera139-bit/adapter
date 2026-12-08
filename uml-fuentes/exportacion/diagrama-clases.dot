@@ -1,0 +1,29 @@
+// Exportación con Graphviz del diagrama de clases (equivalente a uml-fuentes/diagrama-clases.puml).
+// Renderizar con:  dot -Tsvg diagrama-clases.dot -o ../../docs/uml/diagrama-clases.svg   (o ./scripts/generar-diagramas.sh)
+digraph "diagrama-clases" {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=12, labelloc=t, label=<<b>Adapter · Cobro con la terminal bancaria (roles del patrón)</b>>, bgcolor="white", pad=0.3, nodesep=0.5, ranksep=0.8, compound=true];
+  node  [shape=plain, fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9, color="#4a3426"];
+  subgraph cluster_pagos {
+    label=<<b>pagos</b> · sistema de The Bear>; fontname="Helvetica"; fontsize=10; style="rounded,dashed"; color="#9a7b62";
+    Caja [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#f3eaf7"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Cliente»</font><br/><b>CajaRegistradora</b></font></td></tr><tr><td align="left" balign="left">- procesador : ProcesadorPago {final}<br/>- registro : List&lt;String&gt;</td></tr><tr><td align="left" balign="left">+ cobrarPedido(folio, total) : String<br/>+ obtenerRegistro() : List&lt;String&gt;</td></tr></table>>];
+    Obj [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#fdf3d8"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Interfaz objetivo (Target)»</font><br/><i>ProcesadorPago</i></font></td></tr><tr><td align="left" balign="left">+ cobrar(folioPedido : String,<br/>          totalEnPesos : BigDecimal) : ResultadoCobro<br/>+ obtenerNombre() : String</td></tr></table>>];
+    Efe [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#eef4ea"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Implementación nativa»</font><br/><b>PagoEnEfectivo</b></font></td></tr><tr><td align="left" balign="left">no necesita adaptador</td></tr></table>>];
+    Res [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#f6efe6"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«record»</font><br/><b>ResultadoCobro</b></font></td></tr><tr><td align="left" balign="left">folioPedido : String<br/>total : BigDecimal<br/>aprobado : boolean<br/>detalle : String</td></tr></table>>];
+  }
+  subgraph cluster_adaptador {
+    label=<<b>adaptador</b>>; fontname="Helvetica"; fontsize=10; style="rounded,dashed"; color="#9a7b62";
+    Ad [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#eaf0f7"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Adaptador (Adapter)»</font><br/><b>AdaptadorTerminalBancaria</b></font></td></tr><tr><td align="left" balign="left">- terminal : TerminalBancaria {final}<br/>- numeroComercio : int {final}<br/>- sesionAbierta : boolean</td></tr><tr><td align="left" balign="left">+ cobrar(folioPedido, totalEnPesos) : ResultadoCobro<br/>+ traducirFolio(folio) : int {static}<br/>+ traducirMonto(total) : long {static}<br/>~ traducirRespuesta(folio, total, respuesta)<br/>      : ResultadoCobro {static}</td></tr></table>>];
+    Nota [shape=note, style=filled, fillcolor="#fffbe6", color="#9a7b62", fontsize=9, label="Traduce:\n\"PED-0042\" → operación 42\n128.50 pesos → 12850 centavos\npesos → código \"484\"\nabre sesión la primera vez\n\"00;AUT…\" / \"51;\" → ResultadoCobro"];
+  }
+  subgraph cluster_proveedor {
+    label=<<b>proveedor</b> · Banco del Norte (no se modifica)>; fontname="Helvetica"; fontsize=10; style="rounded,filled"; fillcolor="#f7f2ec"; color="#9a7b62";
+    Ter [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4" bgcolor="#f7e9e6"><tr><td bgcolor="#6b4226"><font color="white"><font point-size="8">«Componente existente (Adaptee)»</font><br/><b>TerminalBancaria</b> {final}</font></td></tr><tr><td align="left" balign="left">+ CODIGO_PESO_MEXICANO = "484"</td></tr><tr><td align="left" balign="left">+ abrirSesion(numeroComercio : int)<br/>+ ejecutarTransaccion(montoCentavos : long,<br/>        codigoMoneda : String,<br/>        numeroOperacion : int) : String<br/>+ obtenerDiario() : List&lt;String&gt;</td></tr></table>>];
+  }
+  Caja -> Obj [arrowhead=vee, label="usa"];
+  Obj -> Efe [dir=back, arrowtail=empty, style=dashed];
+  Obj -> Ad [dir=back, arrowtail=empty, style=dashed, label="implementa"];
+  Ad -> Ter [arrowtail=odiamond, dir=both, arrowhead=vee, label="contiene y\ndelega"];
+  Obj -> Res [arrowhead=vee, style=dashed, label="devuelve"];
+  Ad -> Nota [style=dotted, arrowhead=none];
+}

@@ -1,0 +1,68 @@
+@startuml diagrama-clases
+' =====================================================================
+' Diagrama de CLASES · Patrón Adapter · CU-06 Cobrar pedidos con la terminal bancaria
+' Cafetería The Bear
+' Exportación (solo SVG): docs/uml/diagrama-clases.svg
+' =====================================================================
+title Adapter · Cobro con la terminal bancaria (roles del patrón)
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #F6EFE6
+  BorderColor #6B4226
+}
+
+package "pagos (The Bear)" {
+  class CajaRegistradora <<Cliente>> {
+    - procesador : ProcesadorPago {final}
+    - registro : List<String>
+    + CajaRegistradora(procesador : ProcesadorPago)
+    + cobrarPedido(folio, total) : String
+    + obtenerRegistro() : List<String>
+  }
+  interface ProcesadorPago <<Interfaz objetivo (Target)>> {
+    + cobrar(folioPedido : String, totalEnPesos : BigDecimal) : ResultadoCobro
+    + obtenerNombre() : String
+  }
+  class PagoEnEfectivo <<Implementación nativa>>
+  class ResultadoCobro <<record>> {
+    folioPedido : String
+    total : BigDecimal
+    aprobado : boolean
+    detalle : String
+  }
+}
+
+package "adaptador" {
+  class AdaptadorTerminalBancaria <<Adaptador (Adapter)>> {
+    - terminal : TerminalBancaria {final}
+    - numeroComercio : int {final}
+    - sesionAbierta : boolean
+    + cobrar(folioPedido, totalEnPesos) : ResultadoCobro
+    + {static} traducirFolio(folio) : int
+    + {static} traducirMonto(total) : long
+    ~ {static} traducirRespuesta(folio, total, respuesta) : ResultadoCobro
+  }
+}
+
+package "proveedor (Banco del Norte · no se modifica)" {
+  class TerminalBancaria <<Componente existente (Adaptee)>> {
+    + CODIGO_PESO_MEXICANO = "484"
+    + abrirSesion(numeroComercio : int)
+    + ejecutarTransaccion(montoCentavos : long, codigoMoneda : String, numeroOperacion : int) : String
+    + obtenerDiario() : List<String>
+  }
+}
+
+CajaRegistradora --> ProcesadorPago : usa
+ProcesadorPago <|.. PagoEnEfectivo
+ProcesadorPago <|.. AdaptadorTerminalBancaria
+AdaptadorTerminalBancaria o--> TerminalBancaria : delega
+ProcesadorPago ..> ResultadoCobro
+
+note bottom of AdaptadorTerminalBancaria
+  Traduce: "PED-0042" → 42 · 128.50 → 12850 centavos
+  pesos → "484" · abre sesión la primera vez
+  "00;AUT…" / "51;" → ResultadoCobro
+end note
+@enduml

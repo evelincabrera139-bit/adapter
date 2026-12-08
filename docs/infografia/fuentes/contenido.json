@@ -1,0 +1,188 @@
+{
+ "patrones": {
+  "infografia_patron": {
+   "titulo": "Adapter",
+   "es": "Adaptador",
+   "definicion": "**Convierte la interfaz de una clase en otra interfaz que el cliente espera.** Permite que trabajen juntas clases que de otro modo no podrían por tener interfaces incompatibles.",
+   "problema": "La caja cobra con `cobrar(folio, totalEnPesos)`. La terminal del banco pide `ejecutarTransaccion(montoCentavos, códigoMoneda, númeroOperación)`, exige abrir sesión y responde con texto como `\"00;AUT345448\"`. No se puede modificar: es una biblioteca del proveedor.",
+   "solucion": "`AdaptadorTerminalBancaria` **implementa** la interfaz objetivo `ProcesadorPago`, **contiene** la `TerminalBancaria` y por cada cobro traduce folio, monto, moneda y protocolo, **delega** el cargo y convierte la respuesta en `ResultadoCobro`.",
+   "roles": [
+    [
+     "Interfaz objetivo",
+     "`ProcesadorPago`",
+     "Lo que la caja necesita: cobrar(folio, total)."
+    ],
+    [
+     "Cliente",
+     "`CajaRegistradora`",
+     "Pide el cobro y emite el ticket."
+    ],
+    [
+     "Adaptador",
+     "`AdaptadorTerminalBancaria`",
+     "Implementa el objetivo, traduce y delega."
+    ],
+    [
+     "Componente existente",
+     "`TerminalBancaria`",
+     "Código del banco con interfaz incompatible."
+    ],
+    [
+     "Implementación nativa",
+     "`PagoEnEfectivo`",
+     "Ya habla el objetivo: no necesita adaptador."
+    ]
+   ],
+   "ventajas": [
+    "La caja y el banco no se modifican (abierto/cerrado).",
+    "La traducción vive en un solo lugar y se prueba aparte.",
+    "Cambiar de banco es escribir otro adaptador.",
+    "El cliente se prueba con medios de pago simulados."
+   ],
+   "desventajas": [
+    "Una capa más: más clases, más saltos al depurar y algo de costo por llamada.",
+    "Solo traduce lo que ambas interfaces pueden expresar: lo que el banco no ofrece no se puede inventar.",
+    "Si el proveedor cambia su API, hay que actualizar el adaptador."
+   ],
+   "cuando": "Cuando quieres usar una clase existente (de un proveedor, código heredado o una biblioteca) cuya interfaz no coincide con la que tu sistema ya usa, y no puedes o no quieres modificarla.",
+   "cu": "CU-06 Cobrar pedidos con la terminal bancaria",
+   "codigo": "public ResultadoCobro cobrar(String folioPedido, BigDecimal totalEnPesos) {\n    int numeroOperacion = traducirFolio(folioPedido);   // \"PED-0042\" → 42\n    long montoCentavos  = traducirMonto(totalEnPesos);  // 128.50 → 12850\n    if (!sesionAbierta) { terminal.abrirSesion(numeroComercio); sesionAbierta = true; }\n    String respuesta = terminal.ejecutarTransaccion(montoCentavos, \"484\", numeroOperacion);\n    return traducirRespuesta(folioPedido, totalEnPesos, respuesta);   // \"00;AUT…\" → ResultadoCobro\n}",
+   "analogia": "Como el adaptador de clavija para un aparato de otro país: el aparato y el contacto no cambian; el adaptador en medio hace que encajen.",
+   "foto_principal": "adaptador-barra.jpg",
+   "galeria": [
+    [
+     "adaptador-equipo.jpg",
+     "CajaRegistradora: cobra con ProcesadorPago"
+    ],
+    [
+     "adaptador-americano.jpg",
+     "El cliente recibe su pedido; el banco nunca cambió"
+    ]
+   ],
+   "objetivo": "Cobrar con la terminal del Banco del Norte desde la caja de The Bear sin cambiar la caja ni el código del banco.",
+   "problema_lista": [
+    "Nombres, tipos y unidades distintos (pesos vs. centavos).",
+    "Protocolo distinto: hay que abrir sesión.",
+    "Respuesta en texto con códigos del banco."
+   ],
+   "solucion_lista": [
+    "La caja solo conoce ProcesadorPago.",
+    "El adaptador traduce y delega.",
+    "El código del banco queda intacto."
+   ],
+   "funcionamiento": [
+    [
+     "El cliente invoca",
+     "CajaRegistradora llama cobrar(\"PED-0042\", 128.50) sobre ProcesadorPago."
+    ],
+    [
+     "Traducir parámetros",
+     "\"PED-0042\" → 42 · $128.50 → 12850 centavos · pesos → \"484\"."
+    ],
+    [
+     "Cubrir el protocolo",
+     "La primera vez abre sesión con el número de comercio."
+    ],
+    [
+     "Delegar",
+     "Llama ejecutarTransaccion(12850, \"484\", 42) en la terminal."
+    ],
+    [
+     "Traducir la respuesta",
+     "\"00;AUT345448\" o \"51;\" → ResultadoCobro legible para la caja."
+    ]
+   ],
+   "tabla_titulo": "Incompatibilidad resuelta · lo que pide la caja vs. lo que entiende el banco",
+   "tabla_columnas": [
+    "Caja (ProcesadorPago)",
+    "Traducción del adaptador",
+    "Terminal (TerminalBancaria)"
+   ],
+   "copias": [
+    [
+     "cobrar(folio, total)",
+     "DELEGA",
+     "ejecutarTransaccion(…)"
+    ],
+    [
+     "folio \"PED-0042\"",
+     "→ ENTERO",
+     "numeroOperacion 42"
+    ],
+    [
+     "total 128.50 pesos",
+     "PESOS × 100",
+     "montoCentavos 12850"
+    ],
+    [
+     "moneda implícita (pesos)",
+     "→ ISO 4217",
+     "codigoMoneda \"484\""
+    ],
+    [
+     "(sin sesión)",
+     "PRIMERA VEZ",
+     "abrirSesion(4410)"
+    ],
+    [
+     "ResultadoCobro",
+     "← CÓDIGO",
+     "\"00;AUT345448\" · \"51;\""
+    ]
+   ],
+   "cuando_lista": [
+    "Integrar bibliotecas o servicios de terceros con otra interfaz.",
+    "Reutilizar código heredado sin reescribirlo.",
+    "Tener varios proveedores intercambiables detrás de una sola interfaz."
+   ],
+   "consola_titulo": "RESULTADO (CONSOLA) · la caja invoca el objetivo y la terminal recibe lo traducido",
+   "consola": [
+    "1) La caja invoca la interfaz objetivo → ProcesadorPago.cobrar(\"PED-0042\", 128.50)",
+    "2) El adaptador traduce → folio \"PED-0042\" = operación 42 · $128.50 MXN = 12850 centavos · pesos = código \"484\"",
+    "3) La terminal recibe → abrirSesion(numeroComercio=4410) → sesión abierta",
+    "   ejecutarTransaccion(montoCentavos=12850, codigoMoneda=\"484\", numeroOperacion=42) → \"00;AUT345448\"",
+    "4) La caja recibe → Ticket PED-0042 · $128.50 MXN · APROBADO (autorización AUT345448)",
+    "Rechazo del banco → \"51;\" → Ticket PED-0043 · RECHAZADO (fondos insuficientes)"
+   ],
+   "aplicaciones": [
+    [
+     "Cafetería",
+     "terminales de distintos bancos, básculas o impresoras de tickets con su propio protocolo."
+    ],
+    [
+     "Java",
+     "Arrays.asList (arreglo → List), InputStreamReader (bytes → caracteres)."
+    ],
+    [
+     "Servicios web",
+     "clientes de APIs externas detrás de una interfaz propia."
+    ],
+    [
+     "Código heredado",
+     "sistemas antiguos usados por código nuevo sin reescribirlos."
+    ]
+   ],
+   "resumen": "Interfaz objetivo + adaptador que traduce y delega + componente existente intacto = dos piezas incompatibles trabajando juntas."
+  }
+ },
+ "creditos": {
+  "adaptador-barra.jpg": {
+   "descripcion": "Barra de cafetería con clientes",
+   "autor": "Jordan Sanchez (StockSnap)",
+   "licencia": "CC0",
+   "fuente": "https://stocksnap.io/photo/coffee-shop-CYWVWT28TI"
+  },
+  "adaptador-americano.jpg": {
+   "descripcion": "Cliente recibiendo su americano",
+   "autor": "rawpixel",
+   "licencia": "CC0",
+   "fuente": "https://www.rawpixel.com/image/5928051/photo-image-public-domain-hands-person"
+  },
+  "adaptador-equipo.jpg": {
+   "descripcion": "Equipo de la barra atendiendo",
+   "autor": "RDNE Stock project",
+   "licencia": "Pexels License",
+   "fuente": "https://www.pexels.com/photo/10375886/"
+  }
+ }
+}
